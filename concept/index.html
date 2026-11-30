@@ -1,0 +1,483 @@
+<title>Tapeworks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column "work order" — header + pipeline strip as nav, then a single station bench below it. */
+:root{
+  --bg:#e9eef2; --surface:#f8fafb; --sunk:#dde4ea; --ink:#16212b; --muted:#566575;
+  --line:#c3cdd6; --line-strong:#8797a6;
+  --brass:#9a5f00; --brass-soft:#f3e3c4;
+  --name:#0b6e66; --num:#3f43a3; --op:#86309f; --op-soft:#efdcf5;
+  --ok:#2c7531; --ok-soft:#dcefdc; --bad:#b3261e; --bad-soft:#f6dcd9;
+  --f-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e141a; --surface:#16202a; --sunk:#0b1015; --ink:#e2e9ef; --muted:#93a2b1;
+  --line:#2a3846; --line-strong:#4f6273;
+  --brass:#e5a83c; --brass-soft:#3a2c12;
+  --name:#3cc6b9; --num:#9a9eff; --op:#d78cf2; --op-soft:#3a2445;
+  --ok:#72c477; --ok-soft:#173219; --bad:#f07468; --bad-soft:#3d1a17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --surface:#16202a; --sunk:#0b1015; --ink:#e2e9ef; --muted:#93a2b1;
+  --line:#2a3846; --line-strong:#4f6273;
+  --brass:#e5a83c; --brass-soft:#3a2c12;
+  --name:#3cc6b9; --num:#9a9eff; --op:#d78cf2; --op-soft:#3a2445;
+  --ok:#72c477; --ok-soft:#173219; --bad:#f07468; --bad-soft:#3d1a17; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:940px;margin:0 auto;display:grid;gap:28px}
+h1,h2{font-family:var(--f-display);font-weight:800;letter-spacing:.01em;line-height:1;margin:0;text-wrap:balance;text-transform:uppercase}
+h1{font-size:clamp(56px,11vw,96px)}
+h2{font-size:clamp(36px,6vw,48px)}
+h3{font:600 12px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+p{margin:0}
+code,.mono{font-family:var(--f-mono)}
+.eyebrow{font:600 12px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+
+/* header */
+.top{display:grid;gap:14px}
+.top .lede{max-width:64ch;font-size:17px}
+.start{display:grid;gap:10px;max-width:68ch;border-left:3px solid var(--brass);padding-left:16px}
+.start p{color:var(--muted)}
+.start strong{color:var(--ink)}
+
+/* pipeline nav */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:stretch}
+.pipe button{all:unset;cursor:pointer;display:grid;gap:4px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);position:relative;min-width:0}
+.pipe button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.pipe button[aria-current="step"]{border-color:var(--brass);box-shadow:inset 0 -4px 0 var(--brass)}
+.pipe .n{font:600 11px/1 var(--f-mono);color:var(--muted)}
+.pipe .t{font:800 22px/1 var(--f-display);text-transform:uppercase}
+.pipe .k{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pipe .prog{font:600 11px/1 var(--f-mono);color:var(--muted)}
+.pipe .prog.done{color:var(--ok)}
+@media (max-width:620px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}.pipe .k{display:none}}
+
+/* station */
+.station{background:var(--surface);border:1px solid var(--line);padding:22px clamp(14px,3vw,28px) 26px;display:grid;gap:20px;min-width:0}
+.st-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.st-head > div:first-child{display:grid;gap:8px}
+.pips{display:flex;gap:6px;align-items:center}
+.pips span{font-size:12px;color:var(--muted);margin-right:4px}
+.pip{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line-strong);font:600 12px/1 var(--f-mono)}
+.pip[aria-current="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.pip.done{border-color:var(--ok);color:var(--ok)}
+.pip.done[aria-current="true"]{background:var(--ok);color:var(--surface)}
+.pip:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.brief{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.brief p{max-width:58ch}
+@media (max-width:620px){.brief{grid-template-columns:1fr}}
+.bench{background:var(--sunk);border:1px solid var(--line);padding:18px clamp(10px,2.5vw,22px);display:grid;gap:16px;min-width:0}
+.order{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+.order .label{font:600 11px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.order code{font-size:18px;font-weight:600}
+.msg{min-height:1.55em;padding:10px 14px;border-left:4px solid var(--line-strong);background:var(--bg)}
+.msg.ok{border-color:var(--ok);background:var(--ok-soft)}
+.msg.bad{border-color:var(--bad);background:var(--bad-soft)}
+.msg.info{border-color:var(--brass);background:var(--brass-soft)}
+.after p{max-width:70ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{cursor:pointer;border:1px solid var(--line-strong);background:var(--surface);padding:9px 16px;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--brass);border-color:var(--brass);color:var(--surface);font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* token kinds */
+.k-name{--kc:var(--name)} .k-num{--kc:var(--num)} .k-op{--kc:var(--op)} .k-bad{--kc:var(--bad)}
+
+/* sort */
+.strip-wrap{overflow-x:auto;padding-bottom:4px}
+.strip{display:flex;align-items:stretch;width:max-content;margin:0 auto}
+.ch{width:30px;height:52px;display:grid;place-items:center;font:600 22px/1 var(--f-mono);background:var(--surface);border-bottom:4px solid var(--kc,var(--line-strong));color:var(--kc,var(--ink))}
+.gap{all:unset;cursor:pointer;width:16px;height:52px;display:grid;place-items:center;position:relative}
+.gap::after{content:"";width:2px;height:28px;background:var(--line)}
+.gap:hover::after{background:var(--muted)}
+.gap.cut::after{width:4px;height:52px;background:var(--brass)}
+.gap:focus-visible{outline:3px solid var(--brass)}
+.pieces{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:inline-grid;gap:2px;justify-items:center;padding:6px 10px;background:var(--surface);border:1px solid var(--kc);min-width:44px}
+.chip b{font:600 17px/1 var(--f-mono);color:var(--kc)}
+.chip i{font:500 10px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--kc);vertical-align:-1px}
+
+/* trees */
+.tree-wrap{overflow-x:auto}
+svg.tree{display:block;margin:0 auto;width:100%;height:auto}
+svg.tree text{font-family:var(--f-mono);font-weight:600;dominant-baseline:central;text-anchor:middle}
+.edge{stroke:var(--line-strong);stroke-width:2}
+.leaf rect{fill:var(--surface);stroke:var(--num);stroke-width:2}
+.leaf text{fill:var(--num);font-size:17px}
+.leaf.name rect{stroke:var(--name)} .leaf.name text{fill:var(--name)}
+.opn circle{fill:var(--surface);stroke:var(--op);stroke-width:2}
+.opn text{fill:var(--op);font-size:18px}
+.opn.tap{cursor:pointer}
+.opn.tap circle{stroke-dasharray:5 3;fill:var(--op-soft)}
+.opn.tap:hover circle,.opn.tap:focus circle{stroke-dasharray:none;stroke-width:3}
+.opn.tap:focus{outline:none}
+.val{fill:var(--brass);font-size:12px;text-anchor:start!important}
+.paren{fill:var(--muted);font-size:20px}
+.paren.gone{opacity:.25}
+
+/* engine programs */
+.cast-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 120px;gap:16px;align-items:start}
+@media (max-width:720px){.cast-grid{grid-template-columns:minmax(0,1fr) 110px}.cast-grid .palette-col{grid-column:1 / -1}}
+.col-h{font:600 11px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.palette{display:flex;flex-wrap:wrap;gap:8px}
+.ins{cursor:pointer;font:600 14px/1 var(--f-mono);padding:10px 12px;background:var(--surface);border:1px solid var(--line-strong)}
+.ins.push{color:var(--num);border-color:var(--num)} .ins.load{color:var(--name);border-color:var(--name)} .ins.opi{color:var(--op);border-color:var(--op)}
+.ins:hover{background:var(--bg)}
+ol.prog{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:ln}
+ol.prog li{counter-increment:ln;display:flex}
+ol.prog li button{all:unset;cursor:pointer;flex:1;display:flex;gap:10px;align-items:center;padding:7px 10px;background:var(--surface);border:1px solid var(--line);font:600 14px/1 var(--f-mono)}
+ol.prog li button::before{content:counter(ln,decimal-leading-zero);color:var(--muted);font-weight:400;font-size:12px}
+ol.prog li button:hover{border-color:var(--ink)}
+ol.prog li button:focus-visible{outline:3px solid var(--brass)}
+ol.prog li.now button{border-color:var(--brass);background:var(--brass-soft)}
+ol.prog li.err button{border-color:var(--bad);background:var(--bad-soft)}
+ol.prog li.fresh button{border-color:var(--ok);background:var(--ok-soft)}
+ol.prog li.static button{cursor:default}
+.c-push{color:var(--num)} .c-load{color:var(--name)} .c-op{color:var(--op)}
+.empty{color:var(--muted);font-size:13px;padding:10px;border:1px dashed var(--line-strong)}
+.stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:160px;border:2px solid var(--line-strong);border-top:none;padding:6px;background:var(--bg);justify-content:flex-start}
+.stack div{font:600 15px/1 var(--f-mono);text-align:center;padding:8px 4px;background:var(--surface);border:1px solid var(--num);color:var(--num)}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.stat b{color:var(--ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.testbench{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.testbench th,table.testbench td{padding:5px 12px;border-bottom:1px solid var(--line);text-align:right}
+table.testbench th{font-weight:600;color:var(--muted);text-align:right}
+table.testbench td.same{color:var(--ok)}
+.trim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:620px){.trim-grid{grid-template-columns:1fr}}
+
+/* playground */
+.field{display:grid;gap:6px}
+.field label{font:600 11px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.field input[type=text]{font:600 18px/1.2 var(--f-mono);padding:10px 12px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);width:100%}
+.xrow{display:flex;align-items:center;gap:12px}
+.xrow input{flex:1;accent-color:var(--brass)}
+.xrow output{font:600 18px/1 var(--f-mono);min-width:2ch}
+.stages{display:grid;gap:14px}
+.stage{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start;padding-top:14px;border-top:1px solid var(--line)}
+.stage > h3{margin-top:4px}
+@media (max-width:620px){.stage{grid-template-columns:1fr;gap:8px}}
+.inline-prog{display:flex;flex-wrap:wrap;gap:6px}
+.inline-prog span{font:600 13px/1 var(--f-mono);padding:6px 8px;background:var(--surface);border:1px solid var(--line)}
+.result{font:800 44px/1 var(--f-display)}
+.err{color:var(--bad)}
+
+/* footer */
+.next{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:22px}
+.next ul{margin:0;padding-left:18px;display:grid;gap:6px;max-width:72ch}
+.next p,.next li{color:var(--muted)}
+.next strong{color:var(--ink)}
+.foot{font-size:12px;color:var(--muted)}
+.foot a{color:var(--brass)}
+@media (prefers-reduced-motion:no-preference){.station{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Night shift at the Tapeworks</p>
+    <h1>Tapeworks</h1>
+    <p class="lede">Orders arrive written in a language people can read. The Engine downstairs can only follow tiny steps, like <code>PUSH 3</code> and <code>ADD</code>. Tonight the casting line is broken, and every station has to be run by hand.</p>
+    <div class="start">
+      <h3>Start here</h3>
+      <p><strong>A compiler is a translator.</strong> It turns a program people write into instructions a machine can follow. It does this in stages, like an assembly line, and each stage hands its work to the next.</p>
+      <p>The four stations below are those stages in order. Run them left to right: <strong>Sort</strong> the letters into words, <strong>Build</strong> the words into a tree, <strong>Cast</strong> the tree into machine steps, then <strong>Trim</strong> the steps. The last tab, <strong>Run</strong>, runs every stage at once on any line you type.</p>
+    </div>
+  </header>
+
+  <nav class="pipe" id="pipe" aria-label="Stations"></nav>
+  <main id="station"></main>
+
+  <section class="next">
+    <h3>Where this goes next</h3>
+    <p>This page tests whether the puzzles teach. The plan is a first-person build in the same style as Inkling and Tangle, where each station is a room in the Tapeworks:</p>
+    <ul>
+      <li><strong>Sorting Floor</strong> (lexer): letters come down a chute and you set the cutters.</li>
+      <li><strong>Rigging Loft</strong> (parser): signs hang from chains, and you hoist them in the right order to build the tree overhead.</li>
+      <li><strong>Casting Bay</strong> (code generation): you punch the tape and watch the Engine's stack pile up crate by crate.</li>
+      <li><strong>Trimming Shop</strong> (optimiser): you file steps off the tape while the test bench checks that nothing changed.</li>
+      <li>Later rooms could cover type checking (the Inspector rejects an order that adds a word to a number) and register allocation (four hands, too many crates).</li>
+    </ul>
+    <p class="foot">The Engine here is a stack machine, the same model behind Java bytecode, WebAssembly and CPython. For further reading, see <a href="https://craftinginterpreters.com/" target="_blank" rel="noopener">Crafting Interpreters</a>.</p>
+  </section>
+</div>
+
+<script>
+/* ---------- language core: lexer, parser, codegen, engine, optimiser ---------- */
+const OPS=['>=','<=','==','=','+','-','*','/','>','<','(',')'];
+const OPN={'+':'ADD','-':'SUB','*':'MUL','/':'DIV'};
+const SYM={ADD:'+',SUB:'-',MUL:'*',DIV:'/'};
+const KIND={name:'name',num:'number',op:'sign'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function classify(p){if(/^[a-z][a-z0-9]*$/.test(p))return'name';if(/^\d+$/.test(p))return'num';if(OPS.includes(p))return'op';return null}
+function lex(src){const out=[];let i=0;
+  while(i<src.length){const c=src[i];if(c===' '){i++;continue}
+    const rest=src.slice(i);const m=rest.match(/^[a-z][a-z0-9]*/)||rest.match(/^\d+/);
+    if(m){out.push({t:classify(m[0]),v:m[0],s:i,i:out.length});i+=m[0].length;continue}
+    const op=OPS.find(o=>src.startsWith(o,i));
+    if(op){out.push({t:'op',v:op,s:i,i:out.length});i+=op.length;continue}
+    throw new Error(`The sorter can't read “${c}”. Use lowercase names, numbers, + - * / and brackets.`)}
+  return out}
+const PREC={'+':1,'-':1,'*':2,'/':2};
+function parse(toks){let p=0;
+  function primary(){const t=toks[p];if(!t)throw new Error('The line stops before it is finished.');
+    if(t.v==='('){p++;const e=expr(1);if(!toks[p]||toks[p].v!==')')throw new Error('A “(” is never closed.');p++;return e}
+    if(t.t==='num'||t.t==='name'){p++;return{leaf:t.v,t:t.t,col:t.i}}
+    throw new Error(`Expected a number or a name, found “${t.v}”.`)}
+  function expr(min){let l=primary();
+    while(p<toks.length&&PREC[toks[p].v]>=min){const o=toks[p];p++;const r=expr(PREC[o.v]+1);l={op:o.v,l,r,col:o.i}}
+    return l}
+  if(!toks.length)throw new Error('Type something to compile.');
+  const tree=expr(1);if(p<toks.length)throw new Error(`“${toks[p].v}” can't go there.`);return tree}
+const isLeaf=t=>t.leaf!==undefined;
+function evalT(t,env={}){if(isLeaf(t))return t.t==='num'?+t.leaf:(t.leaf in env?env[t.leaf]:NaN);
+  const a=evalT(t.l,env),b=evalT(t.r,env);return t.op==='+'?a+b:t.op==='-'?a-b:t.op==='*'?a*b:(b===0?NaN:Math.trunc(a/b))}
+function sameTree(a,b){if(isLeaf(a)||isLeaf(b))return isLeaf(a)&&isLeaf(b)&&a.leaf===b.leaf&&a.col===b.col;return a.op===b.op&&a.col===b.col&&sameTree(a.l,b.l)&&sameTree(a.r,b.r)}
+const height=t=>isLeaf(t)?0:1+Math.max(height(t.l),height(t.r));
+function codegen(t){if(isLeaf(t))return[(t.t==='num'?'PUSH ':'LOAD ')+t.leaf];return[...codegen(t.l),...codegen(t.r),OPN[t.op]]}
+function run(prog,env={}){const st=[],trace=[];
+  for(let i=0;i<prog.length;i++){const[op,a]=prog[i].split(' ');
+    if(op==='PUSH')st.push(+a);
+    else if(op==='LOAD'){if(!(a in env))return{err:`Nothing is stored in “${a}”. Only x has a value here.`,trace,i};st.push(env[a])}
+    else{if(st.length<2)return{err:`${op} takes the top two numbers off the stack, but there ${st.length===1?'is only 1':'are none'}.`,trace,i};
+      const b=st.pop(),x=st.pop();if(op==='DIV'&&b===0)return{err:'DIV by zero: the Engine jams.',trace,i};
+      st.push(op==='ADD'?x+b:op==='SUB'?x-b:op==='MUL'?x*b:Math.trunc(x/b))}
+    trace.push({i,stack:st.slice()})}
+  return{trace,stack:st}}
+function trimAt(prog,i){
+  const P=k=>prog[k]&&prog[k].startsWith('PUSH ')?+prog[k].slice(5):null;
+  const isOp=k=>prog[k] in SYM;
+  for(let j=i-2;j<=i;j++){if(j<0)continue;
+    if(P(j)!==null&&P(j+1)!==null&&isOp(j+2)){const r=run(prog.slice(j,j+3));if(r.err)continue;const v=r.stack[0];
+      return{prog:[...prog.slice(0,j),'PUSH '+v,...prog.slice(j+3)],at:j,msg:`Folded ${P(j)} ${SYM[prog[j+2]]} ${P(j+1)} into ${v}. It is worked out once, now, instead of every time the program runs.`}}}
+  for(let j=i-1;j<=i;j++){if(j<0||j+1>=prog.length)continue;const a=P(j),o=prog[j+1];
+    if((a===0&&(o==='ADD'||o==='SUB'))||(a===1&&(o==='MUL'||o==='DIV')))
+      return{prog:[...prog.slice(0,j),...prog.slice(j+2)],at:-1,msg:a===0?`Removed “${SYM[o]} 0”. Adding or taking away zero changes nothing.`:`Removed “${SYM[o]} 1”. Multiplying or dividing by one changes nothing.`}}
+  return null}
+function optimiseAll(prog){let p=prog,go=true;while(go){go=false;for(let i=0;i<p.length;i++){const r=trimAt(p,i);if(r){p=r.prog;go=true;break}}}return p}
+
+/* ---------- tree drawing ---------- */
+function forestSVG(toks,items,rows,env={},label=''){
+  const W=46,R=56,n=toks.length,w=n*W+30,h=rows*R+24;
+  const X=c=>8+c*W+W/2,Y=k=>h-30-k*R;
+  const live=new Set(items.filter(it=>it.k==='paren').map(it=>it.col));
+  let edges='',nodes='';
+  function walk(t){if(isLeaf(t))return;const k=height(t);
+    for(const c of[t.l,t.r]){edges+=`<line class="edge" x1="${X(t.col)}" y1="${Y(k)}" x2="${X(c.col)}" y2="${Y(height(c))}"/>`;walk(c)}
+    const v=evalT(t,env);
+    nodes+=`<g class="opn"><circle cx="${X(t.col)}" cy="${Y(k)}" r="17"/><text x="${X(t.col)}" y="${Y(k)}">${esc(t.op)}</text>${Number.isFinite(v)?`<text class="val" x="${X(t.col)+21}" y="${Y(k)-14}">${v}</text>`:''}</g>`}
+  items.forEach(it=>{if(it.k==='val')walk(it.tree);
+    if(it.k==='op')nodes+=`<g class="opn tap" data-col="${it.col}" tabindex="0" role="button" aria-label="Join with ${esc(it.v)}"><circle cx="${X(it.col)}" cy="${Y(0)}" r="17"/><text x="${X(it.col)}" y="${Y(0)}">${esc(it.v)}</text></g>`});
+  toks.forEach(t=>{if(t.t==='num'||t.t==='name')nodes+=`<g class="leaf ${t.t}"><rect x="${X(t.i)-19}" y="${Y(0)-17}" width="38" height="34" rx="3"/><text x="${X(t.i)}" y="${Y(0)}">${esc(t.v)}</text></g>`;
+    else if(t.v==='('||t.v===')')nodes+=`<text class="paren ${live.has(t.i)?'':'gone'}" x="${X(t.i)}" y="${Y(0)}">${t.v}</text>`});
+  return`<svg class="tree" viewBox="0 0 ${w} ${h}" style="max-width:${Math.round(w*1.3)}px" role="img" aria-label="${esc(label)}">${edges}${nodes}</svg>`}
+
+/* ---------- levels ---------- */
+const STATIONS=[
+ {id:'sort',name:'Sort',term:'Lexing',
+  seeing:'One line of an order, letter by letter. The Engine can’t read letters. First the line has to be cut into words, called tokens. A token is a name, a number or a sign.',
+  tryit:'Tap the gaps between letters to cut, and tap a cut again to undo it. Each piece turns a colour once it is a real token. Cut the line into exactly the right pieces.',
+  why:'This is the first stage of every compiler: the lexer, also called the scanner. It turns a stream of characters into a stream of tokens, so no later stage has to think about spelling or spacing.'},
+ {id:'build',name:'Build',term:'Parsing',
+  seeing:'The tokens in a row. A row doesn’t say which sum happens first, so the parser turns it into a tree. Each sign holds the two things it combines. The small number by each sign is what that branch is worth.',
+  tryit:'Tap a sign to join its two neighbours under it. Join the signs in the order the maths really works. If the tree comes out wrong, reset and try another order.',
+  why:'The parser applies the language’s grammar: which signs bind tighter (precedence), which way ties go (associativity), and what brackets mean. The tree it builds, the syntax tree, is what every later stage reads.'},
+ {id:'cast',name:'Cast',term:'Code generation',
+  seeing:'A finished tree, and the Engine’s whole vocabulary. PUSH puts a number on top of the stack. ADD, SUB and MUL take the top two numbers off, combine them, and put the answer back.',
+  tryit:'Tap instructions to write a program, and tap a line to remove it. Then run it. The Engine must finish with exactly one number on its stack, and that number must be the tree’s value.',
+  why:'Code generation walks the tree and writes machine instructions. Writing each sign after both of its halves (a post-order walk) is exactly what a stack machine needs. Java bytecode, WebAssembly and Python all compile to stack machines like this one.'},
+ {id:'trim',name:'Trim',term:'Optimisation',
+  seeing:'A program written straight from a tree. It uses x, a value nobody knows until the program runs. Some of its work could be done now, once, instead of on every run.',
+  tryit:'Tap an instruction to trim around it. You can fold two fixed numbers and a sign into one number, or remove a step that changes nothing. Reach the target length. The test bench checks that the answers never change.',
+  why:'Optimisers rewrite code to be smaller or faster without changing what it means. Constant folding and removing identities (+0, ×1) are two of the oldest tricks. Real compilers run dozens of passes like these.'},
+ {id:'run',name:'Run',term:'All stages',
+  seeing:'Every station at once. Type any line using numbers, x, + - * / and brackets, and watch it move down the line.',
+  tryit:'Change the line or slide x. Try breaking it on purpose, for example with a missing bracket or an unknown sign, and see which station catches the mistake.',
+  why:'Each stage only has to do one job, because the stage before it has already done its own. That split is why compilers can be built, tested and improved one piece at a time.'}];
+const SORT=[
+ {src:'price*3+tax'},
+ {src:'count>=10'},
+ {src:'area2=w*h'}];
+const BUILD=[
+ {src:'2 + 3 * 4',tip:'Multiplying binds tighter than adding, so * joins first.'},
+ {src:'8 - 3 - 2',tip:'Signs of equal strength join left to right: 8 - 3 first, then - 2.'},
+ {src:'(2 + 3) * 4',tip:'Brackets come first. Join what is inside them before anything else.'},
+ {src:'1 + 2 * 3 - 4',tip:'* first, then + and - from left to right.'}];
+const CAST=[{src:'2 + 3 * 4'},{src:'8 - 3 - 2'},{src:'(2 + 3) * (7 - 4)'}];
+const TRIM=[{src:'x + 2 * 3',par:3},{src:'(x + 0) * (4 - 3)',par:1},{src:'(x + 1) + 2 * 0',par:3}];
+const LEVELS={sort:SORT,build:BUILD,cast:CAST,trim:TRIM};
+
+/* ---------- state ---------- */
+const LSKEY='foundry-v1';
+const DEF=()=>({st:'sort',lv:{sort:0,build:0,cast:0,trim:0},done:{},w:{},play:{src:'(x + 0) * (4 - 3) + 2 * 3',x:7}});
+let S,flash=null,runner=null;
+function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S))}catch(e){}}
+function loadLS(){try{return JSON.parse(localStorage.getItem(LSKEY)||'{}')||{}}catch(e){return{}}}
+function work(id){const lv=S.lv[id];let w=S.w[id];
+  if(!w||w.lv!==lv){w={lv};if(id==='sort')w.cuts=[];if(id==='build')w.order=[];if(id==='cast')w.prog=[];if(id==='trim')w.prog=codegen(parse(lex(TRIM[lv].src)));S.w[id]=w}
+  return w}
+const doneCount=id=>LEVELS[id]?LEVELS[id].filter((_,i)=>S.done[id+'-'+i]).length:0;
+function markDone(id){S.done[id+'-'+S.lv[id]]=true}
+
+/* ---------- render ---------- */
+const $=s=>document.querySelector(s);
+function renderNav(){
+  $('#pipe').innerHTML=STATIONS.map((s,i)=>{const L=LEVELS[s.id];const dc=doneCount(s.id);
+    const prog=L?`<span class="prog ${dc===L.length?'done':''}">${dc===L.length?'✓ done':dc+' / '+L.length}</span>`:'<span class="prog">sandbox</span>';
+    return`<button data-act="go" data-st="${s.id}" ${S.st===s.id?'aria-current="step"':''}><span class="n">${i<4?'0'+(i+1):'→'}</span><span class="t">${s.name}</span><span class="k">${s.term}</span>${prog}</button>`}).join('')}
+function shell(st,bench,msg,actions){
+  const idx=STATIONS.findIndex(s=>s.id===st.id),L=LEVELS[st.id];
+  const pips=L?`<div class="pips"><span>Order</span>${L.map((_,i)=>`<button class="pip ${S.done[st.id+'-'+i]?'done':''}" data-act="lv" data-lv="${i}" aria-current="${S.lv[st.id]===i}" aria-label="Order ${i+1}${S.done[st.id+'-'+i]?', done':''}">${i+1}</button>`).join('')}</div>`:'';
+  return`<section class="station"><header class="st-head"><div><p class="eyebrow">${idx<4?`Station ${idx+1} of 4 · `:''}${st.term}</p><h2>${st.name}</h2></div>${pips}</header>
+  <div class="brief"><div><h3>What you’re seeing</h3><p>${st.seeing}</p></div><div><h3>Try this</h3><p>${st.tryit}</p></div></div>
+  <div class="bench">${bench}</div>
+  ${msg?`<p class="msg ${msg.kind}" role="status">${msg.text}</p>`:''}
+  <div class="after"><h3>Why it matters</h3><p>${st.why}</p></div>
+  ${actions?`<div class="actions">${actions}</div>`:''}</section>`}
+function nextBtn(id){const L=LEVELS[id],lv=S.lv[id];
+  if(lv<L.length-1)return`<button class="btn primary" data-act="lv" data-lv="${lv+1}">Next order →</button>`;
+  const i=STATIONS.findIndex(s=>s.id===id),nx=STATIONS[i+1];return`<button class="btn primary" data-act="go" data-st="${nx.id}">On to ${nx.name} →</button>`}
+
+function rSort(st){const L=SORT[S.lv.sort],w=work('sort');const cs=new Set(w.cuts);
+  const bounds=[0,...[...cs].sort((a,b)=>a-b),L.src.length];
+  const pieces=[];for(let j=0;j<bounds.length-1;j++){const v=L.src.slice(bounds[j],bounds[j+1]);pieces.push({v,s:bounds[j],k:classify(v)})}
+  const kindAt=k=>{const p=pieces.find(p=>k>=p.s&&k<p.s+p.v.length);return p.k||'bad'};
+  let strip='';[...L.src].forEach((ch,k)=>{if(k>0)strip+=`<button class="gap ${cs.has(k)?'cut':''}" data-act="cut" data-k="${k}" aria-pressed="${cs.has(k)}" aria-label="Cut between ${esc(L.src[k-1])} and ${esc(ch)}"></button>`;strip+=`<span class="ch k-${kindAt(k)}">${esc(ch)}</span>`});
+  const target=lex(L.src);const tset=target.map(t=>t.s).filter(s=>s>0);
+  const solved=tset.length===cs.size&&tset.every(s=>cs.has(s));
+  let msg;
+  if(solved){markDone('sort');msg={kind:'ok',text:`${target.length} tokens: ${target.map(t=>KIND[t.t]).join(', ')}. The parser can read these.`}}
+  else{const bad=pieces.find(p=>!p.k);
+    if(bad)msg={kind:cs.size?'bad':'info',text:cs.size?`The Engine can’t read “${esc(bad.v)}”. Every piece must be one name, one number or one sign.`:'The whole line is one piece. Start cutting.'};
+    else{const short=pieces.find(p=>{const t=target.find(t=>t.s===p.s);return t&&p.v.length<t.v.length});
+      msg={kind:'info',text:short?`Every piece is readable, but “${esc(short.v)}” could keep going. The sorter always takes the longest token it can, so “${esc(target.find(t=>t.s===short.s).v)}” stays whole.`:'Close. Check each piece again.'}}}
+  const bench=`<div class="order"><span class="label">Order line</span><code>${esc(L.src)}</code></div>
+   <div class="strip-wrap"><div class="strip">${strip}</div></div>
+   <div class="pieces">${pieces.map(p=>`<span class="chip k-${p.k||'bad'}"><b>${esc(p.v)}</b><i>${p.k?KIND[p.k]:'unreadable'}</i></span>`).join('')}</div>
+   <div class="legend"><span class="k-name">name</span><span class="k-num">number</span><span class="k-op">sign</span><span class="k-bad">unreadable</span></div>`;
+  return shell(st,bench,msg,`<button class="btn" data-act="reset">Reset cuts</button>${solved?nextBtn('sort'):''}`)}
+
+function buildItems(toks,order){let items=toks.map(t=>t.t==='op'&&t.v!=='('&&t.v!==')'?{k:'op',v:t.v,col:t.i}:t.v==='('||t.v===')'?{k:'paren',v:t.v,col:t.i}:{k:'val',tree:{leaf:t.v,t:t.t,col:t.i}});
+  let err=null;for(const col of order){const r=joinAt(items,col);if(r.err){err=r.err;break}items=r.items}return{items,err}}
+function joinAt(items,col){const i=items.findIndex(it=>it.k==='op'&&it.col===col);if(i<0)return{err:'That sign is already joined.'};
+  const l=items[i-1],r=items[i+1];
+  if(!l||!r||l.k!=='val'||r.k!=='val')return{err:'A bracket is in the way. Join what is inside the brackets first.'};
+  const next=[...items.slice(0,i-1),{k:'val',tree:{op:items[i].v,l:l.tree,r:r.tree,col}},...items.slice(i+2)];
+  for(let j=0;j+2<next.length;j++)if(next[j].k==='paren'&&next[j].v==='('&&next[j+1].k==='val'&&next[j+2].k==='paren'&&next[j+2].v===')'){next.splice(j,3,next[j+1]);j=-1}
+  return{items:next}}
+function rBuild(st){const L=BUILD[S.lv.build],w=work('build');const toks=lex(L.src);const want=parse(toks);
+  const{items}=buildItems(toks,w.order);const ops=toks.filter(t=>t.v in PREC).length;
+  let msg=flash;
+  const fin=items.length===1&&items[0].k==='val';let solved=false;
+  if(fin){const v=evalT(items[0].tree);solved=sameTree(items[0].tree,want);
+    if(solved){markDone('build');msg={kind:'ok',text:`That’s the right tree. ${esc(L.src)} is worth ${v}.`}}
+    else msg={kind:'bad',text:`Your tree is worth ${v}, but the rulebook says ${esc(L.src)} is ${evalT(want)}. ${L.tip} Reset and try again.`}}
+  else if(!msg)msg={kind:'info',text:w.order.length?`${ops-w.order.length} sign${ops-w.order.length===1?'':'s'} left to join.`:'Tap the sign that should join first.'};
+  const bench=`<div class="order"><span class="label">Tokens</span><code>${esc(L.src)}</code></div><div class="tree-wrap">${forestSVG(toks,items,ops+1,{},'Syntax tree for '+L.src)}</div>`;
+  return shell(st,bench,msg,`<button class="btn" data-act="reset">Reset tree</button>${solved?nextBtn('build'):''}`)}
+
+function insClass(s){return s.startsWith('PUSH')?'push':s.startsWith('LOAD')?'load':'opi'}
+function colourIns(s){const[a,b]=s.split(' ');return b!==undefined?`<span class="c-${a==='PUSH'?'push':'load'}">${a} ${esc(b)}</span>`:`<span class="c-op">${a}</span>`}
+function rCast(st){const L=CAST[S.lv.cast],w=work('cast');const toks=lex(L.src),tree=parse(toks),want=evalT(tree);
+  const nums=[...new Set(toks.filter(t=>t.t==='num').map(t=>t.v))];
+  const pal=[...nums.map(n=>'PUSH '+n),'ADD','SUB','MUL'];
+  const R=runner&&runner.st==='cast'?runner:null;
+  const stack=R?R.stack:[];
+  const prog=w.prog.length?`<ol class="prog">${w.prog.map((s,i)=>`<li class="${R&&R.i===i?(R.err?'err':'now'):''}"><button data-act="del" data-i="${i}" aria-label="Remove line ${i+1}, ${s}" ${R&&R.busy?'disabled':''}>${colourIns(s)}</button></li>`).join('')}</ol>`:'<p class="empty">No instructions yet. Tap one on the left to add it.</p>';
+  const bench=`<div class="order"><span class="label">Tree for</span><code>${esc(L.src)}</code><span class="label">worth</span><code>${want}</code></div>
+   <div class="tree-wrap">${forestSVG(toks,[{k:'val',tree}],height(tree)+1,{},'Tree for '+L.src)}</div>
+   <div class="cast-grid"><div class="palette-col"><p class="col-h">Instructions</p><div class="palette">${pal.map(p=>`<button class="ins ${insClass(p)}" data-act="add" data-ins="${p}" ${R&&R.busy?'disabled':''}>${p}</button>`).join('')}</div></div>
+   <div><p class="col-h">Program tape</p>${prog}</div>
+   <div><p class="col-h">Stack</p><div class="stack" aria-label="Engine stack">${stack.map(v=>`<div>${v}</div>`).join('')}</div></div></div>`;
+  let msg=flash||{kind:'info',text:`Write a program that leaves ${want} on the stack. The shortest one is ${nums.length?toks.filter(t=>t.t==='num').length*2-1:0} lines.`};
+  const solved=S.done['cast-'+S.lv.cast]&&R&&R.ok;
+  return shell(st,bench,msg,`<button class="btn primary" data-act="run" ${(R&&R.busy)||!w.prog.length?'disabled':''}>Run the Engine</button><button class="btn" data-act="reset" ${R&&R.busy?'disabled':''}>Clear tape</button>${solved?nextBtn('cast'):''}`)}
+function startRun(){const w=work('cast'),L=CAST[S.lv.cast];const want=evalT(parse(lex(L.src)));const r=run(w.prog);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const dt=reduce?60:420;
+  runner={st:'cast',busy:true,i:-1,stack:[]};flash={kind:'info',text:'The Engine is running…'};render();
+  let k=0;const tick=()=>{if(runner.st!=='cast')return;
+    if(k<r.trace.length){runner.i=r.trace[k].i;runner.stack=r.trace[k].stack;k++;render();setTimeout(tick,dt);return}
+    runner.busy=false;
+    if(r.err){runner.i=r.i;runner.err=true;flash={kind:'bad',text:`Line ${r.i+1}: ${r.err}`}}
+    else if(r.stack.length!==1)flash={kind:'bad',text:r.stack.length?`The Engine finished with ${r.stack.length} numbers left on the stack. Every number needs a sign to combine it with the rest.`:'The Engine finished with an empty stack.'};
+    else if(r.stack[0]!==want)flash={kind:'bad',text:`The Engine got ${r.stack[0]}, but the tree is worth ${want}. A sign goes right after both of its halves are on the stack. Read the tree from the bottom up.`};
+    else{runner.ok=true;markDone('cast');flash={kind:'ok',text:`The Engine left ${want} on the stack. Your program is ${w.prog.length} lines long.`}}
+    runner.i=r.err?r.i:-1;save();render()};
+  setTimeout(tick,dt)}
+
+function rTrim(st){const L=TRIM[S.lv.trim],w=work('trim');const orig=codegen(parse(lex(L.src)));
+  const solved=w.prog.length<=L.par;if(solved)markDone('trim');
+  const xs=[1,5,10];
+  const rows=xs.map(x=>{const a=run(orig,{x}).stack[0],b=run(w.prog,{x}).stack[0];return`<tr><td>${x}</td><td>${a}</td><td class="${a===b?'same':''}">${b}</td></tr>`}).join('');
+  const fresh=w.fresh;
+  const bench=`<div class="order"><span class="label">Written from</span><code>${esc(L.src)}</code></div>
+   <div class="trim-grid"><div><p class="col-h">Program tape</p><ol class="prog">${w.prog.map((s,i)=>`<li class="${fresh===i?'fresh':''}"><button data-act="trim" data-i="${i}" aria-label="Trim around line ${i+1}, ${s}">${colourIns(s)}</button></li>`).join('')}</ol></div>
+   <div style="display:grid;gap:14px"><div class="stat"><span>Lines now <b>${w.prog.length}</b></span><span>Started at <b>${orig.length}</b></span><span>Target <b>${L.par}</b></span></div>
+   <div><p class="col-h">Test bench</p><table class="testbench"><thead><tr><th>x</th><th>Original</th><th>Trimmed</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+  const msg=solved?{kind:'ok',text:`${orig.length} lines down to ${w.prog.length}, and every answer on the test bench is unchanged. ${flash?flash.text:''}`}:(flash||{kind:'info',text:'Look for two fixed numbers right before a sign, or a step that changes nothing.'});
+  return shell(st,bench,msg,`<button class="btn" data-act="reset">Restore tape</button>${solved?nextBtn('trim'):''}`)}
+
+function rRun(st){const P=S.play;let out='';
+  const stage=(h,body)=>`<div class="stage"><h3>${h}</h3><div style="min-width:0">${body}</div></div>`;
+  try{const toks=lex(P.src);
+    out+=stage('Sort',`<div class="pieces" style="justify-content:flex-start">${toks.map(t=>`<span class="chip k-${t.t}"><b>${esc(t.v)}</b><i>${KIND[t.t]}</i></span>`).join('')}</div>`);
+    try{const tree=parse(toks);
+      out+=stage('Build',`<div class="tree-wrap">${forestSVG(toks,[{k:'val',tree}],height(tree)+1,{x:P.x},'Tree for '+P.src)}</div>`);
+      const code=codegen(tree),opt=optimiseAll(code);
+      out+=stage('Cast',`<div class="inline-prog">${code.map(s=>`<span>${colourIns(s)}</span>`).join('')}</div><p class="foot" style="margin-top:6px">${code.length} lines</p>`);
+      out+=stage('Trim',`<div class="inline-prog">${opt.map(s=>`<span>${colourIns(s)}</span>`).join('')}</div><p class="foot" style="margin-top:6px">${opt.length} lines${opt.length<code.length?`, ${code.length-opt.length} trimmed`:', nothing to trim'}</p>`);
+      const r=run(opt,{x:P.x});
+      out+=stage('Engine',r.err?`<p class="err">${esc(r.err)}</p>`:`<p class="result">${r.stack[0]}</p>`);
+    }catch(e){out+=stage('Build',`<p class="err">The parser stops here: ${esc(e.message)}</p>`)}
+  }catch(e){out+=stage('Sort',`<p class="err">${esc(e.message)}</p>`)}
+  const bench=`<div class="field"><label for="play-src">Order line</label><input type="text" id="play-src" value="${esc(P.src)}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+   <div class="field"><label for="play-x">Value of x</label><div class="xrow"><input type="range" id="play-x" min="0" max="20" value="${P.x}"><output id="play-x-out">${P.x}</output></div></div>
+   <div class="stages" id="stages">${out}</div>`;
+  return{html:shell(st,bench,null,''),stages:out}}
+
+function render(){renderNav();const st=STATIONS.find(s=>s.id===S.st);const el=$('#station');
+  if(st.id==='run'){const r=rRun(st);
+    if(el.dataset.st==='run'&&$('#stages')){$('#stages').innerHTML=r.stages;$('#play-x-out').textContent=S.play.x}
+    else el.innerHTML=r.html}
+  else el.innerHTML=({sort:rSort,build:rBuild,cast:rCast,trim:rTrim})[st.id](st);
+  el.dataset.st=st.id;renderNav();save()}
+
+/* ---------- events ---------- */
+function act(t){const a=t.dataset.act;const id=S.st;
+  if(a==='go'){S.st=t.dataset.st;flash=null;runner=null;delete $('#station').dataset.st}
+  else if(a==='lv'){S.lv[id]=+t.dataset.lv;flash=null;runner=null}
+  else if(a==='reset'){delete S.w[id];flash=null;runner=null}
+  else if(a==='cut'){const w=work('sort'),k=+t.dataset.k;w.cuts=w.cuts.includes(k)?w.cuts.filter(c=>c!==k):[...w.cuts,k]}
+  else if(a==='join'){const w=work('build'),toks=lex(BUILD[S.lv.build].src);const{items}=buildItems(toks,w.order);const r=joinAt(items,+t.dataset.col);
+    if(r.err)flash={kind:'bad',text:r.err};else{w.order.push(+t.dataset.col);flash=null}}
+  else if(a==='add'){work('cast').prog.push(t.dataset.ins);flash=null;runner=null}
+  else if(a==='del'){work('cast').prog.splice(+t.dataset.i,1);flash=null;runner=null}
+  else if(a==='run'){startRun();return}
+  else if(a==='trim'){const w=work('trim'),i=+t.dataset.i;const r=trimAt(w.prog,i);
+    if(r){w.prog=r.prog;w.fresh=r.at;flash={kind:'ok',text:r.msg}}
+    else{w.fresh=undefined;const s=w.prog[i];const needsX=s in SYM||s.startsWith('LOAD');
+      flash={kind:'bad',text:needsX?'This step works with x, and x isn’t known until the program runs. It has to stay.':'Nothing to trim here. Look for two fixed numbers right before a sign, or a “+ 0” or “× 1”.'}}}
+  render()}
+document.addEventListener('click',e=>{const g=e.target.closest('.opn.tap');if(g){act({dataset:{act:'join',col:g.dataset.col}});return}
+  const t=e.target.closest('[data-act]');if(t&&!t.disabled)act(t)});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('.opn.tap');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const col=g.dataset.col;act({dataset:{act:'join',col}});const n=document.querySelector('.opn.tap');if(n)n.focus()}});
+document.addEventListener('input',e=>{if(e.target.id==='play-src'){S.play.src=e.target.value.toLowerCase();render()}
+  if(e.target.id==='play-x'){S.play.x=+e.target.value;render()}});
+
+/* ---------- boot ---------- */
+function start(data){const base=DEF(),ls=loadLS(),hd=(data&&data.S)||{};
+  S=Object.assign(base,ls,hd);S.lv=Object.assign(base.lv,S.lv);S.play=Object.assign(DEF().play,S.play);S.w=S.w||{};S.done=S.done||{};
+  if(!STATIONS.some(s=>s.id===S.st))S.st='sort';render()}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
