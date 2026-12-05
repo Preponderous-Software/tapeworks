@@ -1,0 +1,11 @@
+{
+  "page": "index.html",
+  "ready": "window.__tapeworks && window.__strataKit",
+  "api": "__tapeworks",
+  "poses": [
+    {"name": "hall", "pose": [0, 4.2, 1.5708, -0.06], "room": "hall"},
+    {"name": "sorting-floor", "pose": [-10.2, -2.0, -0.08, 0.1], "room": "sort"},
+    {"name": "sorting-bench", "pose": [-17.0, -3.5, 0, 0.62], "room": "sort"}
+  ],
+  "player": true
+}

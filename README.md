@@ -54,8 +54,13 @@ from left to right. On a phone: stick, drag, Use.
 
 ## Code
 
-Plain ES modules, no build step. The engine is Tangle's (`engine/`: Strata 0.7.0's web kit plus
-Tangle's `host.cpp`), used unchanged; walking, geometry and audio are Tangle's and Inkling's too.
+Plain ES modules, no build step. The engine (`engine/`: Strata 0.7.0's web kit plus the room
+engine first built for Tangle) and the game shell (`src/kit/`: walking, geometry, sound, the cards,
+menu, input and HUD) are [room-kit](https://github.com/Preponderous-Software/room-kit)'s, vendored
+and pinned (`tools/room-kit/PIN`). `tools/room-kit/update.sh` pulls a newer kit in;
+`tools/room-kit/check.sh` (in CI) fails if a vendored file was edited, and `tools/room-kit/smoke.cjs`
+boots the game headless and walks into its rooms (also in CI). Don't edit `src/kit/` here: change
+room-kit, then update.
 
 - `src/lang.js`: the little language and its compiler (lexer, parser, code generator, the Engine's
   stack machine, the optimiser), the orders each room uses, and each room's rules.

@@ -22,7 +22,12 @@ jobs:
         # the game's rules and walking (no dependencies needed)
         npm test
         # the page's modules parse
-        for f in src/*.js; do node --check "$f"; done
+        for f in src/*.js src/kit/*.js; do node --check "$f"; done
+      # the vendored room kit (tools/room-kit) is the pinned room-kit commit, unedited
+      extra-check: tools/room-kit/check.sh
+      playwright: "1.61.1"
+      # boots the game in headless Chromium and walks into its rooms; fails on any console error
+      smoke: node tools/room-kit/smoke.cjs
       # only what the browser needs: the page, its modules, the engine and the poster
       deploy-prepare: |
         site="$RUNNER_TEMP/site"

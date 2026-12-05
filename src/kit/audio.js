@@ -1,8 +1,35 @@
 // Every sound is synthesised (no recordings): cues, footsteps, a quiet tone for each room, and the
-// "warmer" tone that guides you towards the triangle's viewpoint. Starts on the first gesture.
+// "warmer" tone that guides you towards a viewpoint. Starts on the first gesture (start()).
+//
+// Room tones: six soft chords, the hall's first, then four rooms', then a sixth. A game names them
+// once, in that order, with roomNames() (before start()); room(name) fades that chord in and the
+// rest out, and step(name) gives footsteps that room's pitch ("wood" is a seventh, for stairs and
+// ramps). A name with no chord is silent, and its footsteps take the hall's pitch.
 let ctx = null, master = null, roomBus = null, warm = null, noise = null;
 let muted = false;
 const rooms = {};
+
+const CHORDS = [
+  [[110, 165, 220], "sine", 0.05],
+  [[98, 147, 196, 247], "sine", 0.05],
+  [[60, 120, 180], "triangle", 0.035],
+  [[82.4, 123.5, 164.8, 207.7], "sine", 0.045],
+  [[73.4, 110, 146.8, 174.6], "sine", 0.045],
+  [[65.4, 98, 130.8, 155.6], "triangle", 0.03],
+];
+const STEP_HZ = [420, 300, 520, 380, 610, 470];
+let names = ["hub", "tri", "miu", "scr", "list", "prv"];   // Tangle's, the default
+let stepHz = null;
+
+/** Names the six room tones, in order (the hall's first). Call before start(). */
+export function roomNames(list) {
+  if (!Array.isArray(list) || list.length !== CHORDS.length) throw new Error(`audio: roomNames needs ${CHORDS.length} names`);
+  names = list.slice(); stepHz = null;
+}
+function stepPitch(surface) {
+  if (!stepHz) { stepHz = {}; names.forEach((n, i) => { stepHz[n] = STEP_HZ[i]; }); stepHz.wood = 700; }
+  return stepHz[surface] || 420;
+}
 
 export function start() {
   if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
@@ -26,12 +53,7 @@ export function start() {
     }
     return g;
   };
-  rooms.hub = chord([110, 165, 220], "sine", 0.05);
-  rooms.sort = chord([98, 147, 196, 247], "sine", 0.05);
-  rooms.cast = chord([60, 120, 180], "triangle", 0.035);
-  rooms.trim = chord([82.4, 123.5, 164.8, 207.7], "sine", 0.045);
-  rooms.build = chord([73.4, 110, 146.8, 174.6], "sine", 0.045);
-  rooms.prv = chord([65.4, 98, 130.8, 155.6], "triangle", 0.03);
+  CHORDS.forEach(([freqs, type, gain], i) => { rooms[names[i]] = chord(freqs, type, gain); });
   // the warmer tone
   const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = 330;
   const g = ctx.createGain(); g.gain.value = 0; o.connect(g); g.connect(master); o.start();
@@ -68,7 +90,7 @@ export function step(surface = "hub") {
   if (!ctx) return;
   const src = ctx.createBufferSource(); src.buffer = noise;
   const bp = ctx.createBiquadFilter(); bp.type = "bandpass";
-  bp.frequency.value = ({hub: 420, sort: 300, build: 610, cast: 520, trim: 380, prv: 470, wood: 700}[surface] || 420) * (0.9 + Math.random() * 0.2); bp.Q.value = 1.2;
+  bp.frequency.value = stepPitch(surface) * (0.9 + Math.random() * 0.2); bp.Q.value = 1.2;
   const g = ctx.createGain(), t = ctx.currentTime;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.11);
   src.connect(bp); bp.connect(g); g.connect(master);
@@ -84,7 +106,7 @@ export function cue(kind) {
   if (kind === "open") [440, 554].forEach((f, i) => note(f, i * 0.07, 0.3, 0.05));
 }
 
-// Room 6: the Prover at work, a burst of relay clicks (called a few times a second while it searches;
+// Machinery at work (Tangle's Prover): a burst of relay clicks (called a few times a second while it searches;
 // busier as it speeds up), and the thump of its stamp.
 function tick(at, freq, gain) {
   const t = ctx.currentTime + at, src = ctx.createBufferSource(); src.buffer = noise;

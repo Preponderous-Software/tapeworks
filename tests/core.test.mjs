@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as L from "../src/lang.js";
-import * as Walk from "../src/walk.js";
+import * as Walk from "../src/kit/walk.js";
 import * as World from "../src/world.js";
 
 test("the sorter takes the longest token it can", () => {
