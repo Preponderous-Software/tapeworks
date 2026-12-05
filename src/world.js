@@ -2,7 +2,7 @@
 // furniture, lights and the fixed places the game logic needs. Metres, y up. Pure data + mesh
 // building (no DOM, no engine).
 // Yaw: the walker looks along (-cos yaw, -sin yaw); yaw PI/2 faces north (-z), 0 west, PI east.
-import {MeshBuilder} from "./geom.js";
+import {MeshBuilder} from "./kit/geom.js";
 
 export const HALL = {x0: -7, z0: -7, x1: 7, z1: 7, h: 5.6};
 export const DOOR = {half: 1.1, h: 2.7};
