@@ -32,7 +32,6 @@ jobs:
         cp engine/tangle-engine.js engine/tangle-engine.wasm engine/strata-kit.js engine/strata-loader.js "$site/engine/"
         echo "SITE=$site" >> "$GITHUB_ENV"
         find "$site" -type f | sort
-      version: "0.1.0"
       deploy: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.ARCADE_ENABLED == 'true') }}
     secrets:
       ARCADE_TOKEN: ${{ secrets.ARCADE_TOKEN }}
