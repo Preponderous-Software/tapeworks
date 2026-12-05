@@ -12,30 +12,27 @@ import {createShell, store} from "./kit/shell.js";
 import {MESH_UNLIT, LATE} from "./kit/engine.js";
 import {rayHit} from "./kit/ray.js";
 import * as L from "./lang.js";
+import {SAVE_KEY, SETTINGS_KEY, IDS, LEVELS, parseRecord, loadSettings, restoreProgress, restorePose, saveRecord} from "./save.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const driven = params.get("drive") === "1";
-const SAVE_KEY = "tapeworks.v1", SETTINGS_KEY = "tapeworks.settings";
 Audio.roomNames(["hub", "sort", "cast", "trim", "build", "prv"]);  // the hall ("hall") has no tone of its own
 
 if (params.has("new")) store.set(SAVE_KEY, "{}");  // play-tapeworks.bat new
-const read = (k) => { try { return JSON.parse(store.get(k) || "{}"); } catch (e) { return {}; } };
-const saved = read(SAVE_KEY);
-const settings = Object.assign({sens: 1, invert: false, sound: true, fov: 66, text: 1}, read(SETTINGS_KEY));
+const saved = parseRecord(store.get(SAVE_KEY));   // the save format: src/save.js
+const progress = restoreProgress(saved);
+const settings = loadSettings(store.get(SETTINGS_KEY));
 
-const IDS = ["sort", "build", "cast", "trim"];
-const LEVELS = {sort: L.SORT, build: L.BUILD, cast: L.CAST, trim: L.TRIM};
 const fresh = (id, lv) => ({sort: () => ({cuts: []}), build: () => ({order: []}), cast: () => ({prog: []}),
   trim: () => ({prog: L.codegen(L.parse(L.lex(L.TRIM[lv].src))), fresh: null})})[id]();
-const sv = (k, d) => (saved[k] && typeof saved[k] === "object" ? saved[k] : d);
 const state = {
-  solved: Object.fromEntries(IDS.map((id) => [id, !!sv("solved", {})[id]])),
-  lv: Object.fromEntries(IDS.map((id) => [id, Math.min(Math.max(0, Number(sv("lv", {})[id]) || 0), LEVELS[id].length - 1)])),
+  solved: progress.solved,
+  lv: progress.lv,
   levelDone: Object.fromEntries(IDS.map((id) => [id, false])),
-  ended: !!saved.ended,
+  ended: progress.ended,
   msg: Object.fromEntries(IDS.map((id) => [id, {text: "", good: false}])),
-  seenRooms: new Set(saved.seenRooms || []),
+  seenRooms: progress.seenRooms,
   room: "hall", card: "title", frames: 0,
   run: null,                                 // the Casting Bay's Engine, running a tape
   order: {show: -1, next: 0, result: null},  // the hall's Engine, running tonight's order
@@ -44,13 +41,13 @@ for (const id of IDS) { state.w = state.w || {}; state.w[id] = fresh(id, state.l
 const allWorking = () => IDS.every((id) => state.solved[id]);
 const hasProgress = IDS.some((id) => state.solved[id] || state.lv[id] > 0) || state.seenRooms.size > 0;
 function save() {
-  store.set(SAVE_KEY, JSON.stringify({solved: state.solved, lv: state.lv, ended: state.ended, seenRooms: [...state.seenRooms],
-    pose: {x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch}}));
+  store.set(SAVE_KEY, saveRecord(state, me));
 }
 
 const collide = World.collision();
 let me = Walk.spawn(World.SPAWN.x, World.SPAWN.z, World.SPAWN.yaw, World.SPAWN.pitch);
-if (saved.pose && Number.isFinite(saved.pose.x)) me = Walk.spawn(saved.pose.x, saved.pose.z, saved.pose.yaw, saved.pose.pitch || 0);
+const pose = restorePose(saved);
+if (pose) me = Walk.spawn(pose.x, pose.z, pose.yaw, pose.pitch);
 let mod = null, kit = null;
 
 // ------------------------------------------------------------------ the shell (src/kit/shell.js)

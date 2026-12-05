@@ -1,0 +1,4 @@
+{
+  "tapeworks.settings": "{\"sens\":0.7,\"invert\":false,\"sound\":false,\"fov\":80,\"text\":1.4}",
+  "tapeworks.v1": "{\"solved\":{\"sort\":true,\"build\":true,\"cast\":true,\"trim\":true},\"lv\":{\"sort\":2,\"build\":3,\"cast\":2,\"trim\":2},\"ended\":true,\"seenRooms\":[\"sort\",\"build\",\"cast\",\"trim\"],\"pose\":{\"x\":0,\"z\":2.5,\"yaw\":-1.5708,\"pitch\":0.1}}"
+}
