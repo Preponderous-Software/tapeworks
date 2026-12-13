@@ -22,6 +22,10 @@ export function roomAt(x, z) {
   return "hall";
 }
 
+// The six room tones for the kit's audio (roomNames), in its order: the hall's first, then the
+// four rooms', then a sixth that no room uses. Audio.room(id) plays the chord named id.
+export const TONES = ["hall", "sort", "cast", "trim", "build", "prv"];
+
 export const SPAWN = {x: 0, z: 4.2, yaw: Math.PI / 2, pitch: -0.06};
 
 // The Engine and the Order board above it, on the hall's north wall.

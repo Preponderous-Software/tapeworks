@@ -17,7 +17,7 @@ import {SAVE_KEY, SETTINGS_KEY, IDS, LEVELS, parseRecord, loadSettings, restoreP
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const driven = params.get("drive") === "1";
-Audio.roomNames(["hub", "sort", "cast", "trim", "build", "prv"]);  // the hall ("hall") has no tone of its own
+Audio.roomNames(World.TONES);
 
 if (params.has("new")) store.set(SAVE_KEY, "{}");  // play-tapeworks.bat new
 const saved = parseRecord(store.get(SAVE_KEY));   // the save format: src/save.js

@@ -91,3 +91,10 @@ test("you can walk from the hall into every room and back", () => {
     assert.equal(World.roomAt(me.x, me.z), room.id);
   }
 });
+
+test("the hall and every room have a tone of their own, the hall's first", () => {
+  assert.equal(World.TONES.length, 6);
+  assert.equal(World.TONES[0], World.roomAt(0, 0));
+  for (const room of World.ROOMS) assert.ok(World.TONES.includes(room.id), `${room.id} has no tone`);
+  assert.equal(new Set(World.TONES).size, World.TONES.length);
+});
