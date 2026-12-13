@@ -26,7 +26,7 @@ export function roomAt(x, z) {
 // four rooms', then a sixth that no room uses. Audio.room(id) plays the chord named id.
 export const TONES = ["hall", "sort", "cast", "trim", "build", "prv"];
 
-export const SPAWN ={x: 0, z: 4.2, yaw: Math.PI / 2, pitch: -0.06};
+export const SPAWN = {x: 0, z: 4.2, yaw: Math.PI / 2, pitch: -0.06};
 
 // The Engine and the Order board above it, on the hall's north wall.
 export const ENGINE = {x0: -2.2, x1: 2.2, z0: -6.4, z1: -4.6, h: 1.45};
