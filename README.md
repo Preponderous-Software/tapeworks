@@ -64,12 +64,13 @@ room-kit, then update.
 
 - `src/lang.js`: the little language and its compiler (lexer, parser, code generator, the Engine's
   stack machine, the optimiser), the orders each room uses, and each room's rules.
+- `src/save.js`: what the game stores in the browser (progress and settings), and how it reads it back.
 - `src/world.js`: the hall and rooms, furniture, collision and lights.
 - `src/text.js`: plaques and boards drawn to canvas textures, including the trees.
 - `src/game.js`: the game: aiming, the rooms, the Order board, captions, cards, input.
 
-`npm test` runs the compiler, puzzle and walking tests. `node tools/shots.cjs [url] [outdir] [--phone]`
-plays every room headless, saves screenshots, and fails on a page error or a room that doesn't solve
-(needs Playwright).
+`npm test` runs the compiler, puzzle, walking and save tests.
+`node tools/shots.cjs [url] [outdir] [--phone]` plays every room headless, saves screenshots, and
+fails on a page error or a room that doesn't solve (needs Playwright).
 
 Code: MIT.

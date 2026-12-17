@@ -350,9 +350,9 @@ export const PLAQUES = {
   build: {kicker: "Room 2 · The Rigging Loft", title: "Tokens into a tree", w: 2.4, h: 1.8, bodySize: 0.041,
     body: "A row of tokens doesn't say which sum comes first. The loft hangs them as a tree: each sign holds up the two things it combines.\nAim at a sign on the board and press Use to hoist it. Hoist them in the order the maths really works. Wrong tree? The left lever lowers everything."},
   cast: {kicker: "Room 3 · The Casting Bay", title: "A tree into tape", w: 2.4, h: 1.8, bodySize: 0.041,
-    body: "The Engine knows four words. PUSH puts a number on its stack. ADD, SUB and MUL take the top two off, combine them, and put the answer back.\nPress keys on the desk to punch a tape, then RUN it. The Engine must end with one number on its stack: the tree's value."},
+    body: "This desk punches four of the Engine's words. PUSH puts a number on its stack. ADD, SUB and MUL take the top two off, combine them, and put the answer back.\nPress keys on the desk to punch a tape, then RUN it. The Engine must end with one number on its stack: the tree's value."},
   trim: {kicker: "Room 4 · The Trimming Shop", title: "Tape into less tape", w: 2.4, h: 1.8, bodySize: 0.041,
-    body: "This tape was punched straight from a tree. It uses x, which nobody knows until it runs, but some of its work could be done now, once.\nAim at a card and press Use to trim around it: fold two fixed numbers and a sign into one number, or remove a step that changes nothing. Reach the target. The test bench checks every answer stays the same."},
+    body: "This tape was punched straight from a tree. LOAD x puts x on the stack. Nobody knows x until the tape runs, but some of its work could be done now, once.\nAim at a card and press Use to trim around it: fold two fixed numbers and a sign into one number, or remove a step that changes nothing. Reach the target. The test bench checks every answer stays the same."},
 };
 
 export function logPlaque(solved) {
