@@ -69,6 +69,27 @@ test("every Trim order reaches its target, and trimming never changes an answer"
   assert.equal(L.trimAt(["LOAD x", "PUSH 2", "ADD"], 2), null);   // x isn't known yet
 });
 
+test("a card is only said to have to stay when the fully trimmed tape still has it", () => {
+  const tape = (src) => L.codegen(L.parse(L.lex(src)));
+  // LOAD x, PUSH 0, ADD, PUSH 4, PUSH 3, SUB, MUL: the MUL goes once 4 - 3 is folded into 1
+  const two = tape("(x + 0) * (4 - 3)");
+  assert.equal(L.trimAt(two, 6), null);
+  assert.match(L.trimWhyNot(two, 6).msg, /yet/);
+  assert.match(L.trimWhyNot(two, 6).aim, /yet/);
+  assert.match(L.trimWhyNot(two, 0).msg, /has to stay/);
+  // LOAD x, PUSH 2, PUSH 3, MUL, ADD: the ADD is x's, before the fold and after it
+  const one = tape("x + 2 * 3");
+  assert.match(L.trimWhyNot(one, 4).msg, /has to stay/);
+  assert.match(L.trimWhyNot(L.trimAt(one, 3).prog, 2).aim, /has to stay/);
+  assert.match(L.trimWhyNot(["LOAD x", "PUSH 2", "ADD"], 1).msg, /Nothing to trim here\./);
+  for (const src of [...L.TRIM.map((t) => t.src), L.ORDER.src]) {
+    const prog = tape(src), stay = prog.filter((_, i) => L.staysAt(prog, i));
+    // what stays is the trimmed tape, less any number that folding made
+    const opt = L.optimiseAll(prog);
+    assert.deepEqual(stay.filter((s) => !s.startsWith("PUSH")), opt.filter((s) => !s.startsWith("PUSH")), src);
+  }
+});
+
 test("tonight's order compiles, trims and runs", () => {
   const prog = L.codegen(L.parse(L.lex(L.ORDER.src))), opt = L.optimiseAll(prog);
   assert.ok(opt.length < prog.length);

@@ -313,16 +313,14 @@ function refreshTrim() {
 function trimPreview(i) {
   const r = L.trimAt(state.w.trim.prog, i);
   if (r) return r.kind === "fold" ? r.msg.split(".")[0].replace("Folded", "fold") : r.msg.split(".")[0].replace("Removed", "remove");
-  const s = state.w.trim.prog[i];
-  return s.startsWith("LOAD") || s in L.SYM ? "this step works with x: it has to stay" : "nothing to trim around this card";
+  return L.trimWhyNot(state.w.trim.prog, i).aim;
 }
 function trimCard(i) {
   if (state.levelDone.trim) { say(state.solved.trim ? "The Trimming Shop works." : "This tape is trimmed. Press the green button for the next order.", 3000); return; }
   const w = state.w.trim, r = L.trimAt(w.prog, i);
   if (!r) {
     Audio.cue("nope");
-    const s = w.prog[i];
-    setMsg("trim", s.startsWith("LOAD") || s in L.SYM ? "This step works with x, and x isn't known until the tape runs. It has to stay." : "Nothing to trim here. Look for two fixed numbers right before a sign, or a “+ 0” or “* 1”.");
+    setMsg("trim", L.trimWhyNot(w.prog, i).msg);
   } else {
     w.prog = r.prog; w.fresh = r.at >= 0 ? r.at : null; setMsg("trim", r.msg, true);
     Audio.cue("click");

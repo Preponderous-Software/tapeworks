@@ -108,7 +108,8 @@ export function run(prog, env = {}) {
 
 // ------------------------------------------------------------------ stage 4: trim (the optimiser)
 // One rewrite around line i, or null: fold two fixed numbers and a sign into one number, or drop a
-// "+ 0", "- 0", "* 1" or "/ 1". Both keep the program's meaning for every x.
+// "+ 0", "- 0", "* 1" or "/ 1". Both keep the program's meaning for every x. from: the first line
+// the rewrite used up; at: where the folded number now lies (-1 when nothing took the lines' place).
 export function trimAt(prog, i) {
   const P = (k) => (prog[k] && prog[k].startsWith("PUSH ") ? Number(prog[k].slice(5)) : null);
   const isOp = (k) => prog[k] in SYM;
@@ -118,7 +119,7 @@ export function trimAt(prog, i) {
       const r = run(prog.slice(j, j + 3));
       if (r.err) continue;
       const v = r.stack[0];
-      return {prog: [...prog.slice(0, j), "PUSH " + v, ...prog.slice(j + 3)], at: j, kind: "fold",
+      return {prog: [...prog.slice(0, j), "PUSH " + v, ...prog.slice(j + 3)], at: j, from: j, kind: "fold",
         msg: `Folded ${P(j)} ${SYM[prog[j + 2]]} ${P(j + 1)} into ${v}. It's worked out once, now, instead of every time the tape runs.`};
     }
   }
@@ -126,7 +127,7 @@ export function trimAt(prog, i) {
     if (j < 0 || j + 1 >= prog.length) continue;
     const a = P(j), o = prog[j + 1];
     if ((a === 0 && (o === "ADD" || o === "SUB")) || (a === 1 && (o === "MUL" || o === "DIV"))) {
-      return {prog: [...prog.slice(0, j), ...prog.slice(j + 2)], at: -1, kind: "identity",
+      return {prog: [...prog.slice(0, j), ...prog.slice(j + 2)], at: -1, from: j, kind: "identity",
         msg: a === 0 ? `Removed “${SYM[o]} 0”. Adding or taking away zero changes nothing.` : `Removed “${SYM[o]} 1”. Multiplying or dividing by one changes nothing.`};
     }
   }
@@ -139,6 +140,26 @@ export function optimiseAll(prog) {
     for (let i = 0; i < p.length; i++) { const r = trimAt(p, i); if (r) { p = r.prog; go = true; break; } }
   }
   return p;
+}
+// Whether line i is still on the tape once everything that can be trimmed has been.
+export function staysAt(prog, i) {
+  for (let p = prog, at = i; ;) {
+    const j = p.findIndex((_, k) => trimAt(p, k));
+    if (j < 0) return true;
+    const r = trimAt(p, j), size = r.kind === "fold" ? 3 : 2;   // the lines the rewrite used up
+    if (at >= r.from && at < r.from + size) return false;
+    if (at > r.from) at -= p.length - r.prog.length;
+    p = r.prog;
+  }
+}
+// Why trimAt found nothing at line i: the prompt while aiming at it, and the board's message.
+export function trimWhyNot(prog, i) {
+  if (!prog[i].startsWith("LOAD ") && !(prog[i] in SYM)) return {aim: "nothing to trim around this card",
+    msg: "Nothing to trim here. Look for two fixed numbers right before a sign, or a “+ 0” or “* 1”."};
+  if (!staysAt(prog, i)) return {aim: "nothing to trim here yet: trim the cards before it first",
+    msg: "Nothing to trim here yet. Trim the cards before it first, then look at this one again."};
+  return {aim: "this step works with x: it has to stay",
+    msg: "This step works with x, and x isn't known until the tape runs. It has to stay."};
 }
 
 // ------------------------------------------------------------------ the orders (levels)
