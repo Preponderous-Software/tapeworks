@@ -4,9 +4,9 @@ copied. Used by tools/play-tapeworks.bat.
 
     py -3 tools/serve.py <game dir> [port] [--probe-dir DIR]
 
-With --probe-dir, the page's playtester probe (?probe, src/probe.js) posts here, and this writes
-DIR/state.json (atomically) and appends DIR/events.jsonl (Preponderous-Software/playtester's
-probe contract).
+With --probe-dir, this accepts posts to /__probe/state and /__probe/event, writing DIR/state.json
+(atomically) and appending DIR/events.jsonl (Preponderous-Software/playtester's probe contract).
+Tapeworks itself ships no probe script, so nothing posts here unless a playtester page is added.
 """
 import functools, http.server, json, os, sys
 
@@ -57,7 +57,7 @@ def main():
     root = args[0] if len(args) > 0 else "."
     port = int(args[1]) if len(args) > 1 else 8786
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=root))
-    print(f"Tangle is at http://127.0.0.1:{port}/  (this window stops when the game closes)")
+    print(f"Tapeworks is at http://127.0.0.1:{port}/  (this window stops when the game closes)")
     server.serve_forever()
 
 

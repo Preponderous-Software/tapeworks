@@ -259,12 +259,15 @@ function trimAt(prog,i){
   const isOp=k=>prog[k] in SYM;
   for(let j=i-2;j<=i;j++){if(j<0)continue;
     if(P(j)!==null&&P(j+1)!==null&&isOp(j+2)){const r=run(prog.slice(j,j+3));if(r.err)continue;const v=r.stack[0];
-      return{prog:[...prog.slice(0,j),'PUSH '+v,...prog.slice(j+3)],at:j,msg:`Folded ${P(j)} ${SYM[prog[j+2]]} ${P(j+1)} into ${v}. It is worked out once, now, instead of every time the program runs.`}}}
+      return{prog:[...prog.slice(0,j),'PUSH '+v,...prog.slice(j+3)],at:j,from:j,size:3,msg:`Folded ${P(j)} ${SYM[prog[j+2]]} ${P(j+1)} into ${v}. It is worked out once, now, instead of every time the program runs.`}}}
   for(let j=i-1;j<=i;j++){if(j<0||j+1>=prog.length)continue;const a=P(j),o=prog[j+1];
     if((a===0&&(o==='ADD'||o==='SUB'))||(a===1&&(o==='MUL'||o==='DIV')))
-      return{prog:[...prog.slice(0,j),...prog.slice(j+2)],at:-1,msg:a===0?`Removed “${SYM[o]} 0”. Adding or taking away zero changes nothing.`:`Removed “${SYM[o]} 1”. Multiplying or dividing by one changes nothing.`}}
+      return{prog:[...prog.slice(0,j),...prog.slice(j+2)],at:-1,from:j,size:2,msg:a===0?`Removed “${SYM[o]} 0”. Adding or taking away zero changes nothing.`:`Removed “${SYM[o]} 1”. Multiplying or dividing by one changes nothing.`}}
   return null}
 function optimiseAll(prog){let p=prog,go=true;while(go){go=false;for(let i=0;i<p.length;i++){const r=trimAt(p,i);if(r){p=r.prog;go=true;break}}}return p}
+// Whether line i is still on the tape once everything that can be trimmed has been (as staysAt in src/lang.js).
+function staysAt(prog,i){for(let p=prog,at=i;;){const j=p.findIndex((_,k)=>trimAt(p,k));if(j<0)return true;
+  const r=trimAt(p,j);if(at>=r.from&&at<r.from+r.size)return false;if(at>r.from)at-=p.length-r.prog.length;p=r.prog}}
 
 /* ---------- tree drawing ---------- */
 function forestSVG(toks,items,rows,env={},label=''){
@@ -466,7 +469,7 @@ function act(t){const a=t.dataset.act;const id=S.st;
   else if(a==='trim'){const w=work('trim'),i=+t.dataset.i;const r=trimAt(w.prog,i);
     if(r){w.prog=r.prog;w.fresh=r.at;flash={kind:'ok',text:r.msg}}
     else{w.fresh=undefined;const s=w.prog[i];const needsX=s in SYM||s.startsWith('LOAD');
-      flash={kind:'bad',text:needsX?'This step works with x, and x isn’t known until the program runs. It has to stay.':'Nothing to trim here. Look for two fixed numbers right before a sign, or a “+ 0” or “× 1”.'}}}
+      flash={kind:'bad',text:!needsX?'Nothing to trim here. Look for two fixed numbers right before a sign, or a “+ 0” or “× 1”.':!staysAt(w.prog,i)?'Nothing to trim here yet. Trim the steps before it first, then look at this one again.':'This step works with x, and x isn’t known until the program runs. It has to stay.'}}}
   render()}
 document.addEventListener('click',e=>{const g=e.target.closest('.opn.tap');if(g){act({dataset:{act:'join',col:g.dataset.col}});return}
   const t=e.target.closest('[data-act]');if(t&&!t.disabled)act(t)});
