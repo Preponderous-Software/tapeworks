@@ -13,6 +13,7 @@ import {MESH_UNLIT, LATE} from "./kit/engine.js";
 import {rayHit} from "./kit/ray.js";
 import * as L from "./lang.js";
 import {SAVE_KEY, SETTINGS_KEY, IDS, LEVELS, parseRecord, loadSettings, restoreProgress, restorePose, saveRecord} from "./save.js";
+import {reached, ROOM_REACHED} from "./reached.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -128,6 +129,7 @@ function orderTick(t) {
     Audio.cue("solve");
     if (!state.ended) {
       state.ended = true; save();
+      reached("engine-ran");
       setTimeout(() => debrief({
         title: "The Engine ran tonight's order.",
         what: `The order “${L.ORDER.src}” went down the line. The Sorting Floor cut it into ${L.lex(L.ORDER.src).length} tokens. The Rigging Loft hung them as a tree. The Casting Bay punched ${L.codegen(L.parse(L.lex(L.ORDER.src))).length} lines of tape from the tree, and the Trimming Shop cut that to ${opt.length}. The Engine ran the tape with x = ${L.ORDER.x} and lit ${o.result}.`,
@@ -144,6 +146,7 @@ function refreshRoom(id) { ({sort: refreshSort, build: refreshRig, cast: refresh
 function levelSolved(id) {
   if (state.levelDone[id]) return;
   state.levelDone[id] = true;
+  reached("first-order-solved");
   const last = state.lv[id] >= LEVELS[id].length - 1;
   if (last) { solveRoom(id); return; }
   Audio.cue("gate");
@@ -174,6 +177,7 @@ const DEBRIEF = {
 };
 function solveRoom(id) {
   state.solved[id] = true; save();
+  reached(ROOM_REACHED[id]);
   Audio.cue("solve");
   refreshLog(); refreshOrder(); refreshItems(); refreshLights();
   debrief(DEBRIEF[id]);

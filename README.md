@@ -64,6 +64,7 @@ room-kit, then update.
 
 - `src/lang.js`: the little language and its compiler (lexer, parser, code generator, the Engine's
   stack machine, the optimiser), the orders each room uses, and each room's rules.
+- `src/reached.js`: the play milestones the page announces (`arcade:reached` events) for the arcade to count.
 - `src/save.js`: what the game stores in the browser (progress and settings), and how it reads it back.
 - `src/world.js`: the hall and rooms, furniture, collision and lights.
 - `src/text.js`: plaques and boards drawn to canvas textures, including the trees.
